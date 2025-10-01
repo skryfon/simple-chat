@@ -75,42 +75,6 @@ type UserSession struct {
 
 // tygo:emit
 // UserActivity represents user activity logs
-type UserActivity struct {
-	BaseModel
-	UserID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"userId"`
-	User       User       `gorm:"foreignKey:UserID" json:"user,omitempty"`
-	BusinessID *uuid.UUID `gorm:"type:uuid;index" json:"businessId,omitempty"`
-
-	// Activity details
-	ActivityType string     `gorm:"type:varchar(100);not null;index" json:"activityType"`
-	Action       string     `gorm:"type:varchar(100);not null" json:"action"`
-	Resource     string     `gorm:"type:varchar(100)" json:"resource"`
-	ResourceID   *uuid.UUID `gorm:"type:uuid" json:"resourceId,omitempty"`
-
-	// Context and metadata
-	Description string          `gorm:"type:text" json:"description"`
-	Metadata    json.RawMessage `gorm:"type:jsonb;default:'{}'" json:"metadata"`
-	IPAddress   string          `gorm:"type:varchar(45)" json:"ipAddress"`
-	UserAgent   string          `gorm:"type:text" json:"userAgent"`
-
-	// Result and status
-	Status       string  `gorm:"type:varchar(50)" json:"status"`
-	ErrorMessage *string `gorm:"type:text" json:"errorMessage,omitempty"`
-}
-
-type Collage struct {
-	BaseModel
-	Name        string      `gorm:"type:varchar(100);not null" json:"name"`
-	Code        string      `gorm:"type:varchar(100);not null" json:"code"`
-	Address     string      `gorm:"type:varchar(200);not null" json:"address"`
-	ContactInfo ContactInfo `gorm:"embedded;embeddedPrefix:contact_" json:"contactInfo"`
-	Email       *string     `gorm:"type:varchar(100);uniqueIndex" json:"email,omitempty"`
-	PhoneNumber string      `gorm:"type:varchar(20);uniqueIndex;not null" json:"phoneNumber"`
-	IsActive    bool        `gorm:"default:true;index" json:"isActive"`
-	CreatedAt   time.Time   `gorm:"not null" json:"createdAt"`
-	UpdatedAt   time.Time   `gorm:"not null" json:"updatedAt"`
-	DeletedAt   time.Time   `gorm:"not null" json:"deletedAt"`
-}
 
 // User methods
 func (u *User) GetFullName() string {

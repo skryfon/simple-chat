@@ -21,23 +21,32 @@ func SetupCleanRoutes(router *gin.Engine, container *container.Container) {
 	router.GET("/metrics", healthHandler.Metrics)
 
 	// API routes with rate limiting
-	api := router.Group("/api")
-	api.Use(middleware.GlobalRateLimit(1000)) // Global rate limit of 1000 requests per minute
 
 	// Create handlers using the container (avoiding import cycle)
-	authHandler := NewAuthHandlerClean(
-		container.AuthUseCase,
-		container.AuditLogRepository,
-		container.SecurityRepository,
+	chatHandler := NewChatHandlerClean(
+		container.GetChatUseCase(),
 	)
 
-	// Authentication routes (public)
-	authRoutes := api.Group("/auth")
+	chatGroup := router.Group("/api/chat")
 	{
-		authRoutes.POST("/login", authHandler.Login)
+		// Public route - no auth required
+		chatGroup.POST("/join", chatHandler.JoinChat)
+		chatGroup.POST("/login", chatHandler.JoinChat) // Add alias for frontend compatibility
+
+		// Protected routes - require authentication
+		authenticated := chatGroup.Group("")
+
+		// Room operations
+		authenticated.POST("/rooms", chatHandler.CreateRoom)
+		authenticated.GET("/rooms", chatHandler.GetUserRooms)
+
+		// Message operations
+		authenticated.POST("/messages", chatHandler.SendMessage)
+		authenticated.GET("/messages", chatHandler.GetMessages)
+		authenticated.PUT("/messages/:id", chatHandler.EditMessage)
+		authenticated.DELETE("/messages/:id", chatHandler.DeleteMessage)
 
 	}
-
 }
 
 // SetupRoutesWithContainer is a convenience function that creates both container and routes

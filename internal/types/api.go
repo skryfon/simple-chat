@@ -4,154 +4,91 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/skryfon/collex/internal/domain/entity"
 )
 
-// tygo:emit
-// LoginRequest represents a login request
-type LoginRequest struct {
-	Email    string `json:"userName" binding:"required"`
-	Password string `json:"password" binding:"required"`
+// JoinChatRequest represents request to join chat
+type JoinChatRequest struct {
+	Name  string `json:"name" binding:"required"`
+	Email string `json:"email" binding:"required,email"`
 }
 
-// tygo:emit
-// LoginResponse represents a login response
-type LoginResponse struct {
-	AccessToken  string      `json:"accessToken"`
-	RefreshToken string      `json:"refreshToken"`
-	ExpiresAt    time.Time   `json:"expiresAt"`
-	User         entity.User `json:"user"`
+// JoinChatResponse represents response after joining
+type JoinChatResponse struct {
+	UserID    uuid.UUID `json:"userId"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	Token     string    `json:"token"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
-// tygo:emit
-// RegisterRequest represents a user registration request
-type RegisterRequest struct {
-	FirstName   string  `json:"firstName" binding:"required"`
-	LastName    string  `json:"lastName" binding:"required"`
-	PhoneNumber string  `json:"phoneNumber" binding:"required"`
-	Email       *string `json:"email"`
-	Password    string  `json:"password" binding:"required"`
-	Address     *string `json:"address"`
+// CreateRoomRequest represents request to create a chat room
+type CreateRoomRequest struct {
+	Name        string   `json:"name" binding:"required"`
+	Description *string  `json:"description"`
+	IsGroup     bool     `json:"isGroup"`
+	MemberIDs   []string `json:"memberIds"` // UUIDs of users to add
 }
 
-// tygo:emit
-// UpdateUserRequest represents a user update request
-type UpdateUserRequest struct {
-	FirstName string  `json:"firstName"`
-	LastName  string  `json:"lastName"`
-	Email     *string `json:"email"`
-	Address   *string `json:"address"`
+// CreateRoomResponse represents room creation response
+type CreateRoomResponse struct {
+	RoomID      uuid.UUID `json:"roomId"`
+	Name        string    `json:"name"`
+	Description *string   `json:"description"`
+	IsGroup     bool      `json:"isGroup"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
-// tygo:emit
-// ChangePasswordRequest represents a password change request
-type ChangePasswordRequest struct {
-	CurrentPassword string `json:"currentPassword" binding:"required"`
-	NewPassword     string `json:"newPassword" binding:"required"`
+// SendMessageRequest represents request to send a message
+type SendMessageRequest struct {
+	SenderID    uuid.UUID `json:"senderId"`
+	RoomID      string    `json:"roomId" binding:"required"`
+	Message     string    `json:"message" binding:"required"`
+	MessageType string    `json:"messageType"` // text, image, file
 }
 
-// tygo:emit
-// UserListResponse represents a paginated user list response
-type UserListResponse struct {
-	Users []entity.User `json:"users"`
-	Total int           `json:"total"`
-	Page  int           `json:"page"`
-	Limit int           `json:"limit"`
+// SendMessageResponse represents message send response
+type SendMessageResponse struct {
+	MessageID   uuid.UUID `json:"messageId"`
+	RoomID      uuid.UUID `json:"roomId"`
+	SenderID    uuid.UUID `json:"senderId"`
+	Message     string    `json:"message"`
+	MessageType string    `json:"messageType"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
-// tygo:emit
-// CreateRoleRequest represents a role creation request
-type CreateRoleRequest struct {
-	Name        string `json:"name" binding:"required"`
-	Description string `json:"description"`
+// GetMessagesRequest represents request to get messages
+type GetMessagesRequest struct {
+	RoomID string `form:"roomId" binding:"required"`
+	Limit  int    `form:"limit"`
+	Offset int    `form:"offset"`
 }
 
-// tygo:emit
-// UpdateRoleRequest represents a role update request
-type UpdateRoleRequest struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	IsActive    *bool  `json:"isActive"`
+// MessageResponse represents a message in response
+type MessageResponse struct {
+	ID          uuid.UUID  `json:"id"`
+	RoomID      uuid.UUID  `json:"roomId"`
+	SenderID    uuid.UUID  `json:"senderId"`
+	Message     string     `json:"message"`
+	MessageType string     `json:"messageType"`
+	IsRead      bool       `json:"isRead"`
+	IsEdited    bool       `json:"isEdited"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	EditedAt    *time.Time `json:"editedAt,omitempty"`
 }
 
-// tygo:emit
-// AssignRoleRequest represents a role assignment request
-type AssignRoleRequest struct {
-	UserID uint `json:"userId" binding:"required"`
-	RoleID uint `json:"roleId" binding:"required"`
+// GetRoomsResponse represents list of rooms
+type GetRoomsResponse struct {
+	Rooms []RoomResponse `json:"rooms"`
+	Total int64          `json:"total"`
 }
 
-// tygo:emit
-// CreatePermissionRequest represents a permission creation request
-type CreatePermissionRequest struct {
-	Name        string `json:"name" binding:"required"`
-	Description string `json:"description"`
-	Resource    string `json:"resource" binding:"required"`
-	Action      string `json:"action" binding:"required"`
-}
-
-// tygo:emit
-// UpdatePermissionRequest represents a permission update request
-type UpdatePermissionRequest struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Resource    string `json:"resource"`
-	Action      string `json:"action"`
-	IsActive    *bool  `json:"isActive"`
-}
-
-// tygo:emit
-// RefreshTokenRequest represents a token refresh request
-type RefreshTokenRequest struct {
-	RefreshToken string `json:"refreshToken" binding:"required"`
-}
-
-// tygo:emit
-// RefreshTokenResponse represents a token refresh response
-type RefreshTokenResponse struct {
-	AccessToken  string    `json:"accessToken"`
-	RefreshToken string    `json:"refreshToken"`
-	ExpiresAt    time.Time `json:"expiresAt"`
-}
-
-// tygo:emit
-// RegisterResponse represents a user registration response
-type RegisterResponse struct {
-	UserID  uuid.UUID `json:"userId"`
-	Message string    `json:"message"`
-}
-
-// tygo:emit
-// TokenValidationResponse represents a token validation response
-type TokenValidationResponse struct {
-	Valid  bool        `json:"valid"`
-	UserID uuid.UUID   `json:"userId"`
-	Email  string      `json:"email"`
-	Role   string      `json:"role"`
-	Claims interface{} `json:"claims,omitempty"`
-}
-
-// tygo:emit
-// ErrorResponse represents an error response
-type ErrorResponse struct {
-	Error   string `json:"error"`
-	Code    string `json:"code,omitempty"`
-	Message string `json:"message"`
-	Details string `json:"details,omitempty"`
-}
-
-// tygo:emit
-// SuccessResponse represents a success response
-type SuccessResponse struct {
-	Success bool        `json:"success"`
-	Message string      `json:"message,omitempty"`
-	Data    interface{} `json:"data,omitempty"`
-}
-
-// tygo:emit
-// TokenPair represents an access and refresh token pair
-type TokenPair struct {
-	AccessToken  string    `json:"accessToken"`
-	RefreshToken string    `json:"refreshToken"`
-	ExpiresAt    time.Time `json:"expiresAt"`
+// RoomResponse represents a room in response
+type RoomResponse struct {
+	ID          uuid.UUID        `json:"id"`
+	Name        string           `json:"name"`
+	Description *string          `json:"description,omitempty"`
+	IsGroup     bool             `json:"isGroup"`
+	IsActive    bool             `json:"isActive"`
+	CreatedAt   time.Time        `json:"createdAt"`
+	LastMessage *MessageResponse `json:"lastMessage,omitempty"`
 }

@@ -142,24 +142,15 @@ func (d *Database) GetConnectionStats() map[string]interface{} {
 	}
 }
 
-// Migrate runs database migrations for all entities
+// Migrate runs database migrations for chat entities
 func (d *Database) Migrate() error {
 	log.Println("Starting database migration...")
 
-	// Define all entities to migrate
+	// Define chat entities to migrate
 	entities := []interface{}{
-		&entity.User{},
-		&entity.UserSession{},
-		&entity.UserActivity{},
-		&entity.Role{},
-		&entity.Permission{},
-		&entity.UserRole{},
-		&entity.Collage{},
-		&entity.AuditLog{},
-		&entity.SystemEvent{},
-		&entity.ComplianceLog{},
-		&entity.SecurityEvent{},
-		&entity.DataRetentionPolicy{},
+		&entity.ChatRoom{},
+		&entity.ChatMessage{},
+		&entity.ChatRoomMember{},
 	}
 
 	// Run migrations
@@ -177,15 +168,12 @@ func (d *Database) CreateIndexes() error {
 
 	// Create composite indexes for better query performance
 	indexes := []string{
-		"CREATE INDEX IF NOT EXISTS idx_users_phone_status ON users(phone_number, status) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_users_email_status ON users(email, status) WHERE deleted_at IS NULL AND email IS NOT NULL",
-		"CREATE INDEX IF NOT EXISTS idx_user_sessions_user_active ON user_sessions(user_id, is_active) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_user_activities_user_type ON user_activities(user_id, activity_type) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_roles_category_active ON roles(category, is_active) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_permissions_module_resource ON permissions(module, resource) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_user_roles_user_active ON user_roles(user_id, is_active) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_audit_logs_entity_type ON audit_logs(entity_type, entity_id) WHERE deleted_at IS NULL",
-		"CREATE INDEX IF NOT EXISTS idx_system_events_type_created ON system_events(event_type, created_at) WHERE deleted_at IS NULL",
+		"CREATE INDEX IF NOT EXISTS idx_chat_rooms_created_by_active ON chat_rooms(created_by, is_active) WHERE deleted_at IS NULL",
+		"CREATE INDEX IF NOT EXISTS idx_chat_messages_room_created ON chat_messages(room_id, created_at DESC) WHERE deleted_at IS NULL",
+		"CREATE INDEX IF NOT EXISTS idx_chat_messages_sender_room ON chat_messages(sender_id, room_id) WHERE deleted_at IS NULL",
+		"CREATE INDEX IF NOT EXISTS idx_chat_messages_is_read ON chat_messages(room_id, is_read) WHERE deleted_at IS NULL AND is_read = false",
+		"CREATE INDEX IF NOT EXISTS idx_chat_room_members_user_active ON chat_room_members(user_id, is_active) WHERE deleted_at IS NULL",
+		"CREATE INDEX IF NOT EXISTS idx_chat_room_members_room_active ON chat_room_members(room_id, is_active) WHERE deleted_at IS NULL AND left_at IS NULL",
 	}
 
 	for _, indexSQL := range indexes {
@@ -196,233 +184,4 @@ func (d *Database) CreateIndexes() error {
 
 	log.Println("Additional indexes created successfully")
 	return nil
-}
-
-// SeedData seeds the database with initial data
-func (d *Database) SeedData() error {
-	log.Println("Seeding database with initial data...")
-
-	// Check if data already exists
-	var count int64
-	if err := d.DB.Model(&entity.Role{}).Count(&count).Error; err != nil {
-		return fmt.Errorf("failed to check existing roles: %w", err)
-	}
-
-	if count > 0 {
-		log.Println("Database already seeded, skipping...")
-		return nil
-	}
-
-	// Create default roles
-	roles := []entity.Role{
-		{
-			BaseModel:    entity.BaseModel{},
-			Name:         "Super Admin",
-			Code:         "super_admin",
-			Description:  stringPtr("Full system access with all permissions"),
-			Category:     "system",
-			Level:        1,
-			IsSystemRole: true,
-			IsDefault:    false,
-			IsActive:     true,
-			DisplayOrder: 1,
-			Scope:        "system",
-		},
-		{
-			BaseModel:    entity.BaseModel{},
-			Name:         "Admin",
-			Code:         "admin",
-			Description:  stringPtr("Administrative access to collage management"),
-			Category:     "management",
-			Level:        2,
-			IsSystemRole: false,
-			IsDefault:    true,
-			IsActive:     true,
-			DisplayOrder: 2,
-			Scope:        "collage",
-		},
-		{
-			BaseModel:    entity.BaseModel{},
-			Name:         "Principal",
-			Code:         "principal",
-			Description:  stringPtr("Collage Principal"),
-			Category:     "management",
-			Level:        3,
-			IsSystemRole: false,
-			IsDefault:    false,
-			IsActive:     true,
-			DisplayOrder: 3,
-			Scope:        "department",
-		},
-		{
-			BaseModel:    entity.BaseModel{},
-			Name:         "Office Staff",
-			Code:         "office_staff",
-			Description:  stringPtr("Office operations and student management"),
-			Category:     "staff",
-			Level:        5,
-			IsSystemRole: false,
-			IsDefault:    false,
-			IsActive:     true,
-			DisplayOrder: 4,
-			Scope:        "department",
-		},
-		{
-			BaseModel:    entity.BaseModel{},
-			Name:         "Accountant Manager",
-			Code:         "accountant manager",
-			Description:  stringPtr("Financial management and reporting"),
-			Category:     "finance",
-			Level:        4,
-			IsSystemRole: false,
-			IsDefault:    false,
-			IsActive:     true,
-			DisplayOrder: 5,
-			Scope:        "finance",
-		},
-		{
-			BaseModel:    entity.BaseModel{},
-			Name:         "Accountant",
-			Code:         "accountant",
-			Description:  stringPtr("Financial management and reporting"),
-			Category:     "finance",
-			Level:        5,
-			IsSystemRole: false,
-			IsDefault:    false,
-			IsActive:     true,
-			DisplayOrder: 6,
-			Scope:        "finance",
-		},
-	}
-
-	// Create roles
-	for i := range roles {
-		if err := d.DB.Create(&roles[i]).Error; err != nil {
-			return fmt.Errorf("failed to create role %s: %w", roles[i].Name, err)
-		}
-	}
-
-	// Create default permissions
-	permissions := []entity.Permission{
-		// User management permissions
-		{
-			BaseModel:          entity.BaseModel{},
-			Name:               "Create User",
-			Code:               "user:create",
-			Description:        stringPtr("Create new users"),
-			Module:             "user",
-			Resource:           "user",
-			Action:             "create",
-			Category:           "user_management",
-			IsSystemPermission: false,
-			IsActive:           true,
-			RequiresApproval:   false,
-			IsFullAccess:       false,
-			AccessLevel:        "write",
-			Scope:              "business",
-			DisplayOrder:       1,
-		},
-		{
-			BaseModel:          entity.BaseModel{},
-			Name:               "Read User",
-			Code:               "user:read",
-			Description:        stringPtr("View user information"),
-			Module:             "user",
-			Resource:           "user",
-			Action:             "read",
-			Category:           "user_management",
-			IsSystemPermission: false,
-			IsActive:           true,
-			RequiresApproval:   false,
-			IsFullAccess:       false,
-			AccessLevel:        "read",
-			Scope:              "own",
-			DisplayOrder:       2,
-		},
-		{
-			BaseModel:          entity.BaseModel{},
-			Name:               "Update User",
-			Code:               "user:update",
-			Description:        stringPtr("Update user information"),
-			Module:             "user",
-			Resource:           "user",
-			Action:             "update",
-			Category:           "user_management",
-			IsSystemPermission: false,
-			IsActive:           true,
-			RequiresApproval:   false,
-			IsFullAccess:       false,
-			AccessLevel:        "write",
-			Scope:              "own",
-			DisplayOrder:       3,
-		},
-		{
-			BaseModel:          entity.BaseModel{},
-			Name:               "Delete User",
-			Code:               "user:delete",
-			Description:        stringPtr("Delete users"),
-			Module:             "user",
-			Resource:           "user",
-			Action:             "delete",
-			Category:           "user_management",
-			IsSystemPermission: false,
-			IsActive:           true,
-			RequiresApproval:   true,
-			IsFullAccess:       false,
-			AccessLevel:        "delete",
-			Scope:              "business",
-			DisplayOrder:       4,
-		},
-		// Role management permissions
-		{
-			BaseModel:          entity.BaseModel{},
-			Name:               "Manage Roles",
-			Code:               "role:manage",
-			Description:        stringPtr("Create, update, and delete roles"),
-			Module:             "role",
-			Resource:           "role",
-			Action:             "manage",
-			Category:           "role_management",
-			IsSystemPermission: false,
-			IsActive:           true,
-			RequiresApproval:   true,
-			IsFullAccess:       true,
-			AccessLevel:        "admin",
-			Scope:              "system",
-			DisplayOrder:       5,
-		},
-		// System permissions
-		{
-			BaseModel:          entity.BaseModel{},
-			Name:               "System Administration",
-			Code:               "system:admin",
-			Description:        stringPtr("Full system administration access"),
-			Module:             "system",
-			Resource:           "system",
-			Action:             "admin",
-			Category:           "system",
-			IsSystemPermission: true,
-			IsActive:           true,
-			RequiresApproval:   false,
-			IsFullAccess:       true,
-			AccessLevel:        "admin",
-			Scope:              "system",
-			DisplayOrder:       6,
-		},
-	}
-
-	// Create permissions
-	for i := range permissions {
-		if err := d.DB.Create(&permissions[i]).Error; err != nil {
-			return fmt.Errorf("failed to create permission %s: %w", permissions[i].Name, err)
-		}
-	}
-
-	log.Println("Database seeded successfully")
-	return nil
-}
-
-// stringPtr returns a pointer to a string
-func stringPtr(s string) *string {
-	return &s
 }

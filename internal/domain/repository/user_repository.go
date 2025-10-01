@@ -16,12 +16,3 @@ type UserRepository interface {
 	Delete(ctx context.Context, id uuid.UUID) error // Changed to uuid.UUID
 	List(ctx context.Context, limit, offset int) ([]*entity.User, error)
 }
-
-type AuditLogRepository interface {
-	// Create adds a new audit log entry to the database.
-	Create(ctx context.Context, logEntry *entity.AuditLog) error
-}
-type SecurityEventRepository interface {
-	// Create adds a new security event to the database.
-	Create(ctx context.Context, securityEvent *entity.SecurityEvent) error
-}

@@ -19,16 +19,15 @@ type Container struct {
 	Database *database.Database
 
 	// Repository Layer (Infrastructure -> Domain)
-	UserRepository     repository.UserRepository
-	AuditLogRepository repository.AuditLogRepository
-	SecurityRepository repository.SecurityEventRepository
+	UserRepository repository.UserRepository
+	ChatRepository repository.ChatRepository
 
 	// Domain Services
 	AuthService  service.AuthService
 	TokenService service.TokenService
 
 	// Use Cases (Application Layer)
-	AuthUseCase usecase.AuthUseCase
+	ChatUseCase usecase.ChatUseCase
 }
 
 // NewContainer creates a new dependency injection container
@@ -53,8 +52,8 @@ func NewContainer(config *config.Config, db *database.Database) *Container {
 // initRepositories initializes all repository implementations
 func (c *Container) initRepositories() {
 	c.UserRepository = persistence.NewUserRepository(c.Database.DB)
-	c.AuditLogRepository = persistence.NewAuditLogRepository(c.Database.DB)
-	c.SecurityRepository = persistence.NewSecurityEventRepository(c.Database.DB)
+	c.ChatRepository = persistence.NewChatRepository(c.Database.DB)
+
 }
 
 // initDomainServices initializes domain services
@@ -65,18 +64,15 @@ func (c *Container) initDomainServices() {
 
 // initUseCases initializes all use cases
 func (c *Container) initUseCases() {
-	c.AuthUseCase = usecase.NewAuthUseCase(
-		c.UserRepository,
-		c.AuditLogRepository,
-		c.SecurityRepository,
-		c.TokenService,
-		c.AuthService,
+	c.ChatUseCase = usecase.NewChatUseCase(
+		c.ChatRepository,
 	)
 }
 
 // GetAuthUseCase returns the authentication use case
-func (c *Container) GetAuthUseCase() usecase.AuthUseCase {
-	return c.AuthUseCase
+// GetChatUseCase returns the chat use case
+func (c *Container) GetChatUseCase() usecase.ChatUseCase {
+	return c.ChatUseCase
 }
 
 // GetTokenService returns the token service
@@ -93,3 +89,5 @@ func (c *Container) GetAuthService() service.AuthService {
 func (c *Container) GetUserRepository() repository.UserRepository {
 	return c.UserRepository
 }
+
+// GetChatRepository returns the chat repository
