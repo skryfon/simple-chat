@@ -1,21 +1,106 @@
-# Simple Chat Application API
+# Skryfon Chat - API Documentation & Setup Guide
 
-## Overview
-A simple chat application where users join by providing name and email. A UUID is generated for each user (not stored in DB). Chat messages and rooms are stored in the database.
-
-## Architecture Flow
-1. User joins chat → Gets UUID and token
-2. User creates/joins rooms
-3. Users send messages in rooms
-4. All chat data (rooms, messages, memberships) stored in DB
-5. User data (name, email) NOT stored in DB
+A real-time chat application with a WhatsApp-inspired dark theme interface. This application allows users to join chat rooms, send messages, and manage conversations in real-time.
 
 ---
 
-## API Endpoints
+## 🚀 Quick Start Guide
 
-### 1. Join Chat (No Auth Required)
-**Endpoint:** `POST /api/chat/join`
+### Prerequisites
+- Go 1.16 or higher
+- A modern web browser
+- Live Server extension (for VS Code) or any local server
+
+### Step 1: Start the Backend Server
+
+Navigate to your backend directory and start the server on port 8080:
+
+```bash
+# Option 1: Using Air (recommended for development - hot reload)
+air
+
+# Option 2: Using Make with watch
+make watch
+
+# Option 3: Using Make run
+make run
+
+# Option 4: Direct Go run
+go run main.go
+```
+
+The backend server will start on **http://localhost:8080**
+
+### Step 2: Start the Frontend Client
+
+1. Open the `client` folder in your code editor
+2. Right-click on `app.html`
+3. Select "Open with Live Server" (recommended port: **5500**)
+4. The application will open in your default browser at **http://localhost:5500**
+
+> **Note:** If you're not using VS Code Live Server, you can use any other local server tool (Python's http.server, http-server npm package, etc.)
+
+---
+
+## 📖 How to Use the Application
+
+### 1. **Login/Register**
+- On first load, you'll see the login screen
+- Enter your **Name** (e.g., "John Doe")
+- Enter your **Email** (e.g., "john@example.com")
+- Click **"Start Chatting"** button
+- The system will automatically create a user account or log you in(Note:user login data will be saved in session storage not DB)
+
+### 2. **Create a New Room**
+- After login, you'll see the sidebar with your profile
+- Click the **"+ New Room"** button
+- Enter a **Room Name** (e.g., "General Discussion")
+- Optionally add a **Description**
+- Click **"Create Room"** button
+- The new room will appear in your rooms list
+
+### 3. **Join an Existing Room**
+- Browse the list of rooms in the left sidebar
+- Click on any room to join it
+- The chat area will load with the room's message history
+
+### 4. **Send Messages**
+- Type your message in the input field at the bottom
+- Press **Enter** or click the **Send button (➤)**
+- Your message will appear in the chat instantly
+
+### 5. **Edit Your Messages**
+- Find your own message (appears on the right with green background)
+- Click the **"Edit"** button below the message
+- Type the new message text in the prompt
+- Click **OK** to save changes
+- The message will show an "edited" indicator
+
+### 6. **Delete Your Messages**
+- Find your own message
+- Click the **"Delete"** button below the message
+- Confirm the deletion in the prompt
+- The message will be removed from the chat
+
+---
+
+## 🔌 API Endpoints
+
+### Base URL
+```
+http://localhost:8080/api/chat
+```
+
+---
+
+### 1. **User Management**
+
+#### Join Chat / Register User
+Create a new user or authenticate existing user.
+
+```http
+POST /api/chat/join
+```
 
 **Request Body:**
 ```json
@@ -25,271 +110,401 @@ A simple chat application where users join by providing name and email. A UUID i
 }
 ```
 
-**Response:**
+**Response (201 Created):**
 ```json
 {
   "userId": "550e8400-e29b-41d4-a716-446655440000",
   "name": "John Doe",
-  "email": "john@example.com",
-  "token": "550e8400-e29b-41d4-a716-446655440000",
-  "createdAt": "2025-10-01T10:30:00Z"
+  "email": "john@example.com"
 }
 ```
 
-**Note:** Save the `userId` as your authentication token. Use it in the Authorization header for all subsequent requests.
+**Use Case:** Called when user enters name and email on login screen.
 
 ---
 
-### 2. Create Chat Room (Auth Required)
-**Endpoint:** `POST /api/chat/rooms`
+### 2. **Room Management**
 
-**Headers:**
-```
-Authorization: Bearer <your-userId>
-```
+#### Get All Rooms
+Retrieve list of all available chat rooms.
 
-**Request Body:**
-```json
-{
-  "name": "General Discussion",
-  "description": "A place for general chat",
-  "isGroup": true,
-  "memberIds": ["uuid1", "uuid2"]
-}
+```http
+GET /api/chat/rooms
 ```
 
-**Response:**
-```json
-{
-  "roomId": "650e8400-e29b-41d4-a716-446655440000",
-  "name": "General Discussion",
-  "description": "A place for general chat",
-  "isGroup": true,
-  "createdAt": "2025-10-01T10:35:00Z"
-}
-```
-
----
-
-### 3. Get User Rooms (Auth Required)
-**Endpoint:** `GET /api/chat/rooms`
-
-**Headers:**
-```
-Authorization: Bearer <your-userId>
-```
-
-**Response:**
+**Response (200 OK):**
 ```json
 {
   "rooms": [
     {
-      "id": "650e8400-e29b-41d4-a716-446655440000",
+      "id": "room-uuid-1",
       "name": "General Discussion",
-      "description": "A place for general chat",
+      "description": "Main chat room",
       "isGroup": true,
-      "isActive": true,
-      "createdAt": "2025-10-01T10:35:00Z",
+      "createdAt": "2025-10-01T10:00:00Z",
       "lastMessage": {
-        "id": "750e8400-e29b-41d4-a716-446655440000",
-        "roomId": "650e8400-e29b-41d4-a716-446655440000",
-        "senderId": "550e8400-e29b-41d4-a716-446655440000",
+        "id": "msg-uuid",
         "message": "Hello everyone!",
-        "messageType": "text",
-        "isRead": false,
-        "isEdited": false,
-        "createdAt": "2025-10-01T10:40:00Z"
+        "senderId": "user-uuid",
+        "createdAt": "2025-10-01T10:30:00Z"
       }
     }
-  ],
-  "total": 1
+  ]
 }
 ```
 
+**Use Case:** Called on login and periodically to refresh room list.
+
 ---
 
-### 4. Send Message (Auth Required)
-**Endpoint:** `POST /api/chat/messages`
+#### Create New Room
+Create a new chat room.
 
-**Headers:**
-```
-Authorization: Bearer <your-userId>
+```http
+POST /api/chat/rooms
 ```
 
 **Request Body:**
 ```json
 {
-  "roomId": "650e8400-e29b-41d4-a716-446655440000",
+  "name": "Project Team",
+  "description": "Team collaboration space",
+  "isGroup": true,
+  "creatorId": "user-uuid"
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "id": "room-uuid",
+  "name": "Project Team",
+  "description": "Team collaboration space",
+  "isGroup": true,
+  "creatorId": "user-uuid",
+  "createdAt": "2025-10-01T10:00:00Z"
+}
+```
+
+**Use Case:** Called when user clicks "+ New Room" and fills out the form.
+
+---
+
+#### Get Room Details
+Get information about a specific room.
+
+```http
+GET /api/chat/rooms/:roomId
+```
+
+**Response (200 OK):**
+```json
+{
+  "id": "room-uuid",
+  "name": "General Discussion",
+  "description": "Main chat room",
+  "isGroup": true,
+  "createdAt": "2025-10-01T10:00:00Z"
+}
+```
+
+---
+
+#### Update Room
+Update room information (name/description).
+
+```http
+PUT /api/chat/rooms/:roomId
+```
+
+**Request Body:**
+```json
+{
+  "name": "Updated Room Name",
+  "description": "New description"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "id": "room-uuid",
+  "name": "Updated Room Name",
+  "description": "New description",
+  "isGroup": true,
+  "updatedAt": "2025-10-01T11:00:00Z"
+}
+```
+
+---
+
+#### Delete Room
+Delete a chat room.
+
+```http
+DELETE /api/chat/rooms/:roomId
+```
+
+**Response (200 OK):**
+```json
+{
+  "message": "Room deleted successfully"
+}
+```
+
+---
+
+### 3. **Message Management**
+
+#### Get Messages
+Retrieve messages from a specific room.
+
+```http
+GET /api/chat/messages?roomId={roomId}&userId={userId}&limit={limit}
+```
+
+**Query Parameters:**
+- `roomId` (required): UUID of the room
+- `userId` (required): UUID of the requesting user
+- `limit` (optional): Number of messages to retrieve (default: 50)
+
+**Response (200 OK):**
+```json
+{
+  "messages": [
+    {
+      "id": "msg-uuid",
+      "roomId": "room-uuid",
+      "senderId": "user-uuid",
+      "message": "Hello everyone!",
+      "messageType": "text",
+      "isEdited": false,
+      "createdAt": "2025-10-01T10:30:00Z"
+    }
+  ]
+}
+```
+
+**Use Case:** Called when user selects a room and every 3 seconds to refresh messages.
+
+---
+
+#### Send Message
+Send a new message to a room.
+
+```http
+POST /api/chat/messages
+```
+
+**Request Body:**
+```json
+{
+  "roomId": "room-uuid",
+  "senderId": "user-uuid",
   "message": "Hello everyone!",
   "messageType": "text"
 }
 ```
 
-**Response:**
+**Response (201 Created):**
 ```json
 {
-  "messageId": "750e8400-e29b-41d4-a716-446655440000",
-  "roomId": "650e8400-e29b-41d4-a716-446655440000",
-  "senderId": "550e8400-e29b-41d4-a716-446655440000",
+  "id": "msg-uuid",
+  "roomId": "room-uuid",
+  "senderId": "user-uuid",
   "message": "Hello everyone!",
   "messageType": "text",
-  "createdAt": "2025-10-01T10:40:00Z"
+  "isEdited": false,
+  "createdAt": "2025-10-01T10:30:00Z"
 }
 ```
 
----
-
-### 5. Get Messages (Auth Required)
-**Endpoint:** `GET /api/chat/messages?roomId=<roomId>&limit=50&offset=0`
-
-**Headers:**
-```
-Authorization: Bearer <your-userId>
-```
-
-**Query Parameters:**
-- `roomId` (required): UUID of the chat room
-- `limit` (optional): Number of messages to fetch (default: 50)
-- `offset` (optional): Offset for pagination (default: 0)
-
-**Response:**
-```json
-{
-  "messages": [
-    {
-      "id": "750e8400-e29b-41d4-a716-446655440000",
-      "roomId": "650e8400-e29b-41d4-a716-446655440000",
-      "senderId": "550e8400-e29b-41d4-a716-446655440000",
-      "message": "Hello everyone!",
-      "messageType": "text",
-      "isRead": false,
-      "isEdited": false,
-      "createdAt": "2025-10-01T10:40:00Z"
-    }
-  ],
-  "total": 1
-}
-```
+**Use Case:** Called when user types a message and presses Enter or clicks send button.
 
 ---
 
-### 6. Edit Message (Auth Required)
-**Endpoint:** `PUT /api/chat/messages/:id`
+#### Edit Message
+Edit an existing message (only your own messages).
 
-**Headers:**
-```
-Authorization: Bearer <your-userId>
+```http
+PUT /api/chat/messages/:messageId
 ```
 
 **Request Body:**
 ```json
 {
-  "message": "Hello everyone! (edited)"
+  "message": "Updated message text",
+  "senderId": "user-uuid"
 }
 ```
 
-**Response:**
+**Response (200 OK):**
 ```json
 {
-  "message": "message updated successfully"
+  "id": "msg-uuid",
+  "roomId": "room-uuid",
+  "senderId": "user-uuid",
+  "message": "Updated message text",
+  "messageType": "text",
+  "isEdited": true,
+  "createdAt": "2025-10-01T10:30:00Z",
+  "updatedAt": "2025-10-01T10:35:00Z"
 }
 ```
 
-**Note:** Only the sender can edit their own messages.
+**Use Case:** Called when user clicks "Edit" button on their own message.
 
 ---
 
-### 7. Delete Message (Auth Required)
-**Endpoint:** `DELETE /api/chat/messages/:id`
+#### Delete Message
+Delete a message (only your own messages).
 
-**Headers:**
-```
-Authorization: Bearer <your-userId>
+```http
+DELETE /api/chat/messages/:messageId?senderId={senderId}
 ```
 
-**Response:**
+**Query Parameters:**
+- `senderId` (required): UUID of the message sender (for verification)
+
+**Response (200 OK):**
 ```json
 {
-  "message": "message deleted successfully"
+  "message": "Message deleted successfully"
 }
 ```
 
-**Note:** Only the sender can delete their own messages.
+**Use Case:** Called when user clicks "Delete" button on their own message.
 
 ---
 
-## Usage Example with cURL
+## 🔐 Security Notes
 
-### 1. Join Chat
-```bash
-curl -X POST http://localhost:8080/api/chat/join \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "John Doe",
-    "email": "john@example.com"
-  }'
+- **User Verification:** Edit and delete operations require `senderId` to ensure users can only modify their own content
+- **CORS:** Ensure your backend has proper CORS configuration to allow requests from the frontend
+- **Input Validation:** All user inputs are validated on the backend
+
+---
+
+## 🐛 Troubleshooting
+
+### Backend won't start
+- Check if port 8080 is already in use
+- Verify Go is installed: `go version`
+- Check for syntax errors in your Go code
+
+### Frontend won't load
+- Ensure Live Server is running on port 5500
+- Check browser console for errors
+- Verify the API_BASE URL in app.html matches your backend
+
+### Messages not appearing
+- Check if the backend server is running
+- Open browser DevTools and check Network tab
+- Verify the room ID is valid
+- Check if user is properly authenticated
+
+### Can't create rooms
+- Ensure you're logged in (currentUser is set)
+- Check if the backend has database connectivity
+- Verify the request body format
+
+---
+
+## 📝 Message Types
+
+Currently supported message types:
+- `text`: Plain text messages
+
+Future support planned for:
+- `image`: Image attachments
+- `file`: File attachments
+- `audio`: Voice messages
+- `video`: Video messages
+
+---
+
+## 🔄 Auto-Refresh Behavior
+
+- **Messages:** Auto-refresh every 3 seconds when a room is selected
+- **Rooms List:** Refreshed after sending a message or creating a room
+- **Polling:** Uses simple interval-based polling (consider WebSocket for production)
+
+---
+
+## 💡 Tips for Developers
+
+### For Junior Developers
+1. Start by exploring the `/join` endpoint to understand authentication
+2. Test endpoints using tools like Postman or Thunder Client
+3. Read through the request/response examples carefully
+4. Check the browser console for any error messages
+5. Use the Network tab in DevTools to see actual API calls
+
+### For Senior Developers
+1. Consider implementing WebSocket for real-time updates instead of polling
+2. Add authentication middleware (JWT/OAuth)
+3. Implement rate limiting for API endpoints
+4. Add database transactions for consistency
+5. Set up proper logging and monitoring
+6. Consider adding unit and integration tests
+7. Implement proper error handling and status codes
+
+---
+
+## 📊 Database Schema (Reference)
+
+### Users Table
+```
+- id (UUID, Primary Key)
+- name (String)
+- email (String, Unique)
+- created_at (Timestamp)
 ```
 
-### 2. Create Room
-```bash
-curl -X POST http://localhost:8080/api/chat/rooms \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer 550e8400-e29b-41d4-a716-446655440000" \
-  -d '{
-    "name": "General Discussion",
-    "isGroup": true
-  }'
+### Rooms Table
+```
+- id (UUID, Primary Key)
+- name (String)
+- description (String)
+- is_group (Boolean)
+- creator_id (UUID, Foreign Key)
+- created_at (Timestamp)
 ```
 
-### 3. Send Message
-```bash
-curl -X POST http://localhost:8080/api/chat/messages \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer 550e8400-e29b-41d4-a716-446655440000" \
-  -d '{
-    "roomId": "650e8400-e29b-41d4-a716-446655440000",
-    "message": "Hello everyone!"
-  }'
+### Messages Table
 ```
-
-### 4. Get Messages
-```bash
-curl -X GET "http://localhost:8080/api/chat/messages?roomId=650e8400-e29b-41d4-a716-446655440000&limit=50" \
-  -H "Authorization: Bearer 550e8400-e29b-41d4-a716-446655440000"
+- id (UUID, Primary Key)
+- room_id (UUID, Foreign Key)
+- sender_id (UUID, Foreign Key)
+- message (Text)
+- message_type (String)
+- is_edited (Boolean)
+- created_at (Timestamp)
+- updated_at (Timestamp)
 ```
 
 ---
 
-## Database Schema
+## 📞 Support
 
-### Tables Created:
-1. **chat_rooms** - Stores chat room information
-2. **chat_messages** - Stores all messages
-3. **chat_room_members** - Stores room membership
-
-### Key Features:
-- ✅ No user table (users are temporary with UUID only)
-- ✅ Chat rooms can be 1-on-1 or group
-- ✅ Messages are persistent
-- ✅ Message editing and deletion
-- ✅ Room membership tracking
-- ✅ Last message for each room
+For issues or questions:
+1. Check the troubleshooting section above
+2. Review the API endpoint documentation
+3. Check browser console and network logs
+4. Verify backend logs for error messages
 
 ---
 
-## Implementation Notes
+## 🎨 UI Features
 
-1. **No User Storage:** User details (name, email) are NOT stored in the database. Only the UUID is used for tracking messages and room membership.
+- **Dark Theme:** WhatsApp-inspired dark mode interface
+- **Real-time Updates:** Messages refresh automatically
+- **Responsive Design:** Works on desktop and mobile
+- **Message Actions:** Edit and delete your own messages
+- **User Avatars:** Generated from user initials
+- **Timestamps:** Shows when messages were sent
+- **Edit Indicators:** Shows when messages have been edited
 
-2. **Simple Authentication:** The token returned from `/join` is actually the user's UUID. This is used as a Bearer token for authentication.
+---
 
-3. **Chat Persistence:** All chat data (rooms, messages, memberships) is stored in PostgreSQL.
-
-4. **Real-time Support:** This implementation can be extended with WebSockets for real-time messaging.
-
-5. **Security Consideration:** In production, you should:
-   - Implement proper JWT tokens
-   - Add rate limiting
-   - Validate user ownership
-   - Add message encryption
-   - Implement proper session management
+**Happy Chatting! 💬**
